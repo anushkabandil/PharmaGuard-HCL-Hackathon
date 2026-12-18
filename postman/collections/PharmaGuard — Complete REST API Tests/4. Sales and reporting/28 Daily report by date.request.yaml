@@ -1,0 +1,20 @@
+$kind: http-request
+description: Avoid other sales during this test and keep backend and client clocks on the same local date.
+url: "{{baseUrl}}/reports/daily-sales?date={{today}}"
+method: GET
+queryParams:
+  date: "{{today}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      const r=pm.response.json();
+      pm.test("Report includes exactly one new sale, 12 units, ₹254",()=>{
+          pm.expect(Number(r.totalTransactions)).to.eql(Number(pm.collectionVariables.get("baselineTransactions"))+1);
+          pm.expect(Number(r.totalQuantitySold)).to.eql(Number(pm.collectionVariables.get("baselineUnits"))+12);
+          pm.expect(Number(r.totalRevenue)).to.be.closeTo(Number(pm.collectionVariables.get("baselineRevenue"))+254,0.001);
+      });
+      }
+    language: text/javascript
+order: 8000

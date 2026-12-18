@@ -1,0 +1,39 @@
+$kind: http-request
+url: "{{baseUrl}}/sales"
+method: POST
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "items": [
+        {
+          "medicineId": "{{medicineId}}",
+          "quantity": 12
+        }
+      ]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const id = Number(pm.collectionVariables.get("medicineId"));
+      if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Create the test medicine first.");
+      pm.request.body.update(JSON.stringify({items:[{medicineId:id,quantity:12}]}));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", () => pm.response.to.have.status(201));
+      if (pm.response.code === 201) {
+      const sale=pm.response.json();
+      pm.collectionVariables.set("saleId",String(sale.saleId));
+      pm.test("FEFO allocates 5 + 7 and excludes expired stock",()=>{
+          pm.expect(sale.items.find(i=>i.batchNumber==="B101").quantity).to.eql(5);
+          pm.expect(sale.items.find(i=>i.batchNumber==="B102").quantity).to.eql(7);
+          pm.expect(sale.items.some(i=>i.batchNumber==="B103")).to.eql(false);
+          pm.expect(Number(sale.totalAmount)).to.eql(254);
+      });
+      }
+    language: text/javascript
+order: 2000

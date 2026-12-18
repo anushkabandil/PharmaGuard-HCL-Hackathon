@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: dbe586f5-b5e0-4a08-88cb-0f1fce04a2fd
+
+cloudResources:
+  collections:
+    ../postman/collections/PharmaGuard — Complete REST API Tests: 25d0bd81-c1aa-4529-ab16-72bb8d1681ae
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

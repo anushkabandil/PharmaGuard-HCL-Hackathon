@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines/low-stock"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("Test medicine appears below threshold",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get("medicineId")&&Number(m.totalAvailableStock)===3)).to.eql(true));
+      }
+    language: text/javascript
+order: 5000

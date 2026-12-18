@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines/{{medicineId}}"
+method: PUT
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "{{medicineName}}",
+      "manufacturer": "Test Manufacturer",
+      "category": "Test Inventory",
+      "lowStockThreshold": 10
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("Medicine category updated",()=>pm.expect(pm.response.json().category).to.eql("Test Inventory"));
+      }
+    language: text/javascript
+order: 5000

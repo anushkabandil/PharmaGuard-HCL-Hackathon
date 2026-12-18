@@ -1,0 +1,16 @@
+$kind: collection
+description: Run requests sequentially from 01 through 30 against your running Spring Boot server and an isolated development database. Set adminUsername and adminPassword locally in the collection Variables tab. Keep the Postman cookie jar enabled; do not add bearer or basic authentication. This suite creates test medicines, batches and one completed sale; it does not delete records. Do not run it against production or real stock. Expected responses are based on the previously designed backend, not a live test result.
+variables:
+  baseUrl: http://localhost:8080/api
+  adminUsername: admin
+  adminPassword: ""
+  medicineName: ""
+  today: ""
+  soonDate: ""
+  updatedSoonDate: ""
+  laterDate: ""
+  expiredDate: ""
+  baselineTransactions: ""
+  baselineUnits: ""
+  baselineRevenue: ""
+  csrfToken: ""

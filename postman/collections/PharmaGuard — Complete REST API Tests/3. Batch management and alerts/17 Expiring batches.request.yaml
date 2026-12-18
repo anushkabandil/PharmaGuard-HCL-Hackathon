@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines/expiring?days=30"
+method: GET
+queryParams:
+  days: "30"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("B101 is in 30-day expiry alerts",()=>pm.expect(pm.response.json().some(b=>String(b.medicineId)===pm.collectionVariables.get("medicineId")&&b.batchNumber==="B101")).to.eql(true));
+      }
+    language: text/javascript
+order: 7000

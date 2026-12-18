@@ -1,0 +1,1109 @@
+{
+  "info": {
+    "name": "PharmaGuard — Complete REST API Tests",
+    "description": "Run requests sequentially from 01 through 30 against your running Spring Boot server and an isolated development database. Set adminUsername and adminPassword locally in the collection Variables tab. Keep the Postman cookie jar enabled; do not add bearer or basic authentication. This suite creates test medicines, batches and one completed sale; it does not delete records. Do not run it against production or real stock. Expected responses are based on the previously designed backend, not a live test result.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api",
+      "type": "string"
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "medicineId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "medicineName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "batchId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "saleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "today",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "soonDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "updatedSoonDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "laterDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expiredDate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baselineTransactions",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baselineUnits",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baselineRevenue",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "01 Get CSRF token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cv = pm.collectionVariables;",
+                  "const d = new Date();",
+                  "function dateAfter(offset) {",
+                  "    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);",
+                  "    return [day.getFullYear(), String(day.getMonth()+1).padStart(2,\"0\"), String(day.getDate()).padStart(2,\"0\")].join(\"-\");",
+                  "}",
+                  "cv.set(\"today\", dateAfter(0));",
+                  "cv.set(\"soonDate\", dateAfter(10));",
+                  "cv.set(\"updatedSoonDate\", dateAfter(11));",
+                  "cv.set(\"laterDate\", dateAfter(180));",
+                  "cv.set(\"expiredDate\", dateAfter(-1));",
+                  "cv.set(\"medicineName\", \"PharmaGuard Postman Test \" + Date.now());",
+                  "[\"medicineId\",\"batchId\",\"saleId\",\"csrfToken\"].forEach(k => cv.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"CSRF token received\", () => {",
+                  "    pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf",
+            "description": "Start here. Initializes unique medicine name and relative expiry dates. Keep Postman's cookie jar enabled."
+          },
+          "response": []
+        },
+        {
+          "name": "02 Admin login",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const username = pm.variables.get(\"adminUsername\") || \"admin\";",
+                  "const password = pm.variables.get(\"adminPassword\");",
+                  "if (!password) throw new Error(\"Set the local adminPassword collection variable before login.\");",
+                  "pm.request.body.update(JSON.stringify({ username, password }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Admin authenticated\", () => pm.expect(pm.response.json().username).to.eql(pm.variables.get(\"adminUsername\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set adminPassword as a local collection variable, or enter it in the request body and remove the pre-request script. Never export a real password."
+          },
+          "response": []
+        },
+        {
+          "name": "03 Refresh CSRF token after login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"CSRF token received\", () => {",
+                  "    pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\");",
+                  "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"csrfToken\", data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/csrf",
+            "description": "Spring Security rotates the CSRF token on authentication. Run this request before any protected POST or PUT."
+          },
+          "response": []
+        },
+        {
+          "name": "04 Verify authenticated session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Current administrator\", () => pm.expect(pm.response.json().username).to.eql(pm.variables.get(\"adminUsername\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Medicine management",
+      "item": [
+        {
+          "name": "05 Create medicine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const m=pm.response.json();",
+                  "pm.collectionVariables.set(\"medicineId\",String(m.id));",
+                  "pm.test(\"Medicine initially has no sellable stock\",()=>pm.expect(Number(m.totalAvailableStock)).to.eql(0));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{medicineName}}\",\n  \"manufacturer\": \"Test Manufacturer\",\n  \"category\": \"Pain Relief\",\n  \"lowStockThreshold\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 List medicines",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Created medicine is listed\",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get(\"medicineId\"))).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines"
+          },
+          "response": []
+        },
+        {
+          "name": "07 Get medicine by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Correct medicine\",()=>pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get(\"medicineId\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "08 Search medicine by name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Search finds created medicine\",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get(\"medicineId\"))).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines?name=PharmaGuard%20Postman%20Test"
+          },
+          "response": []
+        },
+        {
+          "name": "09 Update medicine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Medicine category updated\",()=>pm.expect(pm.response.json().category).to.eql(\"Test Inventory\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{medicineName}}\",\n  \"manufacturer\": \"Test Manufacturer\",\n  \"category\": \"Test Inventory\",\n  \"lowStockThreshold\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 Reject invalid medicine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"lowStockThreshold\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Batch management and alerts",
+      "item": [
+        {
+          "name": "11 Add soon-expiring batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const b=pm.response.json(); pm.collectionVariables.set(\"batchId\",String(b.id)); pm.test(\"Batch is valid\",()=>pm.expect(b.expired).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batchNumber\": \"B101\",\n  \"quantity\": 5,\n  \"price\": 20,\n  \"expiryDate\": \"{{soonDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12 Add later-expiring batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batchNumber\": \"B102\",\n  \"quantity\": 10,\n  \"price\": 22,\n  \"expiryDate\": \"{{laterDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "13 Add expired batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "pm.test(\"Expired batch flagged\",()=>pm.expect(pm.response.json().expired).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batchNumber\": \"B103\",\n  \"quantity\": 100,\n  \"price\": 10,\n  \"expiryDate\": \"{{expiredDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "14 Update first batch expiry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"New expiry date saved\",()=>pm.expect(pm.response.json().expiryDate).to.eql(pm.collectionVariables.get(\"updatedSoonDate\")));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches/{{batchId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batchNumber\": \"B101\",\n  \"quantity\": 5,\n  \"price\": 20,\n  \"expiryDate\": \"{{updatedSoonDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "15 List batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Three test batches\",()=>pm.expect(pm.response.json().length).to.eql(3));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches"
+          },
+          "response": []
+        },
+        {
+          "name": "16 Reject duplicate batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}/batches",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batchNumber\": \"B101\",\n  \"quantity\": 5,\n  \"price\": 20,\n  \"expiryDate\": \"{{soonDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "17 Expiring batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"B101 is in 30-day expiry alerts\",()=>pm.expect(pm.response.json().some(b=>String(b.medicineId)===pm.collectionVariables.get(\"medicineId\")&&b.batchNumber===\"B101\")).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/expiring?days=30"
+          },
+          "response": []
+        },
+        {
+          "name": "18 Expired batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"B103 is flagged as expired\",()=>pm.expect(pm.response.json().some(b=>String(b.medicineId)===pm.collectionVariables.get(\"medicineId\")&&b.batchNumber===\"B103\")).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/expired"
+          },
+          "response": []
+        },
+        {
+          "name": "19 Check stock before sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"115 physical units but only 15 sellable\",()=>{const m=pm.response.json(); pm.expect(m.batches.reduce((s,b)=>s+Number(b.quantity),0)).to.eql(115); pm.expect(Number(m.totalAvailableStock)).to.eql(15);});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "20 Low stock before sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Test medicine is not yet low stock\",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get(\"medicineId\"))).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/low-stock"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Sales and reporting",
+      "item": [
+        {
+          "name": "21 Read daily report before sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const r=pm.response.json();",
+                  "pm.collectionVariables.set(\"baselineTransactions\",String(r.totalTransactions));",
+                  "pm.collectionVariables.set(\"baselineUnits\",String(r.totalQuantitySold));",
+                  "pm.collectionVariables.set(\"baselineRevenue\",String(r.totalRevenue));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/daily-sales",
+            "description": "Capture a baseline so existing sales do not invalidate the expected report totals."
+          },
+          "response": []
+        },
+        {
+          "name": "22 Create FEFO sale of 12 units",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = Number(pm.collectionVariables.get(\"medicineId\"));",
+                  "if (!Number.isSafeInteger(id) || id <= 0) throw new Error(\"Create the test medicine first.\");",
+                  "pm.request.body.update(JSON.stringify({items:[{medicineId:id,quantity:12}]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const sale=pm.response.json();",
+                  "pm.collectionVariables.set(\"saleId\",String(sale.saleId));",
+                  "pm.test(\"FEFO allocates 5 + 7 and excludes expired stock\",()=>{",
+                  "    pm.expect(sale.items.find(i=>i.batchNumber===\"B101\").quantity).to.eql(5);",
+                  "    pm.expect(sale.items.find(i=>i.batchNumber===\"B102\").quantity).to.eql(7);",
+                  "    pm.expect(sale.items.some(i=>i.batchNumber===\"B103\")).to.eql(false);",
+                  "    pm.expect(Number(sale.totalAmount)).to.eql(254);",
+                  "});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"medicineId\": \"{{medicineId}}\",\n      \"quantity\": 12\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "23 Retrieve sale receipt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Receipt matches the completed sale\",()=>{const s=pm.response.json();pm.expect(String(s.saleId)).to.eql(pm.collectionVariables.get(\"saleId\"));pm.expect(Number(s.totalAmount)).to.eql(254);});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/sales/{{saleId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "24 Verify automatic stock reduction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"3 sellable units remain; expired stock unchanged\",()=>{",
+                  "    const m=pm.response.json();",
+                  "    pm.expect(Number(m.totalAvailableStock)).to.eql(3);",
+                  "    for(const [batch,qty] of [[\"B101\",0],[\"B102\",3],[\"B103\",100]]) pm.expect(m.batches.find(b=>b.batchNumber===batch).quantity).to.eql(qty);",
+                  "});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "25 Check low-stock alerts after sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Test medicine appears below threshold\",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get(\"medicineId\")&&Number(m.totalAvailableStock)===3)).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/low-stock"
+          },
+          "response": []
+        },
+        {
+          "name": "26 Reject oversell and expired stock",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = Number(pm.collectionVariables.get(\"medicineId\"));",
+                  "if (!Number.isSafeInteger(id) || id <= 0) throw new Error(\"Create the test medicine first.\");",
+                  "pm.request.body.update(JSON.stringify({items:[{medicineId:id,quantity:4}]}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"medicineId\": \"{{medicineId}}\",\n      \"quantity\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only 3 valid units remain even though 100 expired units exist."
+          },
+          "response": []
+        },
+        {
+          "name": "27 Verify failed sale rolled back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "pm.test(\"Failed sale did not change stock\",()=>{const m=pm.response.json();pm.expect(Number(m.totalAvailableStock)).to.eql(3);pm.expect(m.batches.find(b=>b.batchNumber===\"B103\").quantity).to.eql(100);});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines/{{medicineId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "28 Daily report by date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Report includes exactly one new sale, 12 units, ₹254\",()=>{",
+                  "    pm.expect(Number(r.totalTransactions)).to.eql(Number(pm.collectionVariables.get(\"baselineTransactions\"))+1);",
+                  "    pm.expect(Number(r.totalQuantitySold)).to.eql(Number(pm.collectionVariables.get(\"baselineUnits\"))+12);",
+                  "    pm.expect(Number(r.totalRevenue)).to.be.closeTo(Number(pm.collectionVariables.get(\"baselineRevenue\"))+254,0.001);",
+                  "});",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/daily-sales?date={{today}}",
+            "description": "Avoid other sales during this test and keep backend and client clocks on the same local date."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Logout and authorization",
+      "item": [
+        {
+          "name": "29 Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "response": []
+        },
+        {
+          "name": "30 Verify protected route after logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/medicines"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

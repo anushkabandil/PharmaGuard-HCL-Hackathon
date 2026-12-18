@@ -1,0 +1,18 @@
+$kind: http-request
+description: Spring Security rotates the CSRF token on authentication. Run this request before any protected POST or PUT.
+url: "{{baseUrl}}/auth/csrf"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      const data = pm.response.json();
+      pm.test("CSRF token received", () => {
+          pm.expect(data.headerName).to.eql("X-CSRF-TOKEN");
+          pm.expect(data.token).to.be.a("string").and.not.empty;
+      });
+      pm.collectionVariables.set("csrfToken", data.token);
+      }
+    language: text/javascript
+order: 3000

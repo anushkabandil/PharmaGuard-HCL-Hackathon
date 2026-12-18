@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines/{{medicineId}}/batches"
+method: POST
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "batchNumber": "B101",
+      "quantity": 5,
+      "price": 20,
+      "expiryDate": "{{soonDate}}"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("HTTP 409", () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 6000

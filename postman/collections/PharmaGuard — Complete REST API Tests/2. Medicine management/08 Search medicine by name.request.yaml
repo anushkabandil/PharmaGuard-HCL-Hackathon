@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines?name=PharmaGuard%20Postman%20Test"
+method: GET
+queryParams:
+  name: PharmaGuard%20Postman%20Test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("Search finds created medicine",()=>pm.expect(pm.response.json().some(m=>String(m.id)===pm.collectionVariables.get("medicineId"))).to.eql(true));
+      }
+    language: text/javascript
+order: 4000

@@ -1,0 +1,29 @@
+$kind: http-request
+description: Only 3 valid units remain even though 100 expired units exist.
+url: "{{baseUrl}}/sales"
+method: POST
+headers:
+  X-CSRF-TOKEN: "{{csrfToken}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "items": [
+        {
+          "medicineId": "{{medicineId}}",
+          "quantity": 4
+        }
+      ]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const id = Number(pm.collectionVariables.get("medicineId"));
+      if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Create the test medicine first.");
+      pm.request.body.update(JSON.stringify({items:[{medicineId:id,quantity:4}]}));
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 409", () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 6000

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("Current administrator", () => pm.expect(pm.response.json().username).to.eql(pm.variables.get("adminUsername")));
+      }
+    language: text/javascript
+order: 4000

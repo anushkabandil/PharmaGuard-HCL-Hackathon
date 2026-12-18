@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/medicines/expired"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+      pm.test("B103 is flagged as expired",()=>pm.expect(pm.response.json().some(b=>String(b.medicineId)===pm.collectionVariables.get("medicineId")&&b.batchNumber==="B103")).to.eql(true));
+      }
+    language: text/javascript
+order: 8000

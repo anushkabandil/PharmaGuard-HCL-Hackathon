@@ -22,7 +22,11 @@ Built as a focused MVP for the LNCT–HCL Mini Hackathon, the application combin
 | Layer | Technologies |
 | --- | --- |
 | Frontend | React, Vite, JavaScript, React Router, Axios, Lucide React, CSS |
+<<<<<<< HEAD
 | Backend | Java 22, Spring Boot 4.2.x, Spring MVC, Spring Data JPA, Hibernate |
+=======
+| Backend | Java 21, Spring Boot 4.2.x, Spring MVC, Spring Data JPA, Hibernate |
+>>>>>>> 4016a67cbd5976740a618bf0cd6b5b0d7873e655
 | Security | Spring Security, BCrypt, server-side sessions, CSRF protection, CORS |
 | Database | MySQL 8 |
 | Development | Maven, npm, Postman, IntelliJ IDEA, VS Code, Git |
@@ -147,7 +151,11 @@ pharmacy/
 
 ### Prerequisites
 
+<<<<<<< HEAD
 - Java 22 (the version used for this project)
+=======
+- Java 21 (the version used for this project)
+>>>>>>> 4016a67cbd5976740a618bf0cd6b5b0d7873e655
 - Maven or the Maven Wrapper included with the project
 - MySQL Server 8
 - Node.js compatible with Vite 8: Node 20.19.x or newer in the 20.x release line, or Node 22.12+
